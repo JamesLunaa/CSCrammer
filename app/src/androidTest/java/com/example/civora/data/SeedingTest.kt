@@ -47,7 +47,7 @@ class SeedingTest {
         prefsFile.delete()
     }
 
-    private fun seeder() = QuestionSeeder(db, prefs) { context.assets.open("questions.csv") }
+    private fun seeder() = QuestionSeeder(db, prefs) { QuestionSeeder.readBundledCsv() }
 
     @Test
     fun freshInstallSeedsAllQuestions() = runBlocking {
