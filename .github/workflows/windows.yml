@@ -1,0 +1,86 @@
+# Builds the Windows installer (MSI) on a Windows runner. No secrets: the MSI is unsigned.
+# - Pull requests that touch desktop code: runs the shared tests on Windows, builds the MSI and
+#   keeps it as a workflow artifact.
+# - Publishing a GitHub release (scripts/release.sh does it): builds the MSI from the release tag
+#   and attaches it to the release as CSCrammer-v<version>.msi.
+name: Windows installer
+
+on:
+  pull_request:
+    paths:
+      - "desktopApp/**"
+      - "shared/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # only used to attach the MSI to a release
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 21: its jpackage drives WiX 3, which the Compose plugin downloads itself.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^cscrammer.versionName=//p' gradle.properties | tr -d '\r')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [[ "${{ github.event_name }}" == "release" && "${{ github.event.release.tag_name }}" != "$version" ]]; then
+            echo "::error::Release tag ${{ github.event.release.tag_name }} doesn't match gradle.properties ($version)"
+            exit 1
+          fi
+
+      - name: Shared tests on Windows
+        run: ./gradlew :shared:desktopTest
+
+      - name: Build MSI
+        run: ./gradlew :desktopApp:packageMsi
+
+      - name: Collect MSI
+        shell: bash
+        run: |
+          mkdir -p out
+          cp desktopApp/build/compose/binaries/main/msi/*.msi "out/CSCrammer-v$VERSION.msi"
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CSCrammer-windows
+          path: out/*.msi
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: shared/build/reports/tests/
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "out/CSCrammer-v$VERSION.msi" --clobber

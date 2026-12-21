@@ -35,7 +35,7 @@ Everything stays on your phone. The app asks for no permissions and never connec
 
 ## Requirements
 
-- Android 8.0 (API 26) or newer
+- Android 8.0 (API 26) or newer, or Windows 10/11 (64-bit). The Windows installer includes its own Java runtime.
 - To build: JDK 17 or newer, and the Android SDK with platform 37
 
 ## Building
@@ -57,11 +57,22 @@ Release builds use R8 to shrink the code. To sign them, copy `keystore.propertie
 ./gradlew bundleRelease     # Android App Bundle for Google Play
 ```
 
+### Windows installer
+
+The Windows installer is an MSI built with `jpackage`, which only runs on Windows:
+
+```sh
+./gradlew :desktopApp:packageMsi        # on Windows: desktopApp/build/compose/binaries/main/msi/
+./gradlew :desktopApp:createDistributable  # any OS: the app folder with its trimmed Java runtime
+```
+
+GitHub Actions (`.github/workflows/windows.yml`) builds it on a Windows runner for pull requests that touch desktop code, and attaches it to each published release. It installs per user (no admin rights) and keeps data in `%APPDATA%\CSCrammer`. It isn't code-signed, so Windows SmartScreen shows an "unknown publisher" warning.
+
 ### Publishing a release
 
-`scripts/release.sh` builds the signed APK on your machine and publishes it as a GitHub release, so the signing key never leaves your computer. It needs the [GitHub CLI](https://cli.github.com/) (`gh`), logged in.
+`scripts/release.sh` builds the signed APK on your machine and publishes it as a GitHub release, so the signing key never leaves your computer. Publishing the release then starts the Windows workflow, which attaches `CSCrammer-v<version>.msi` a few minutes later. It needs the [GitHub CLI](https://cli.github.com/) (`gh`), logged in.
 
-1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+1. Bump `cscrammer.versionCode` and `cscrammer.versionName` in `gradle.properties` (shared by the APK and the MSI).
 2. Add a `## [<version>]` section to `CHANGELOG.md`.
 3. Merge to `master`, then check out `master`.
 4. Run:
