@@ -4,7 +4,10 @@
 #
 # Usage: scripts/release.sh [--dry-run] <version>      e.g. scripts/release.sh 1.2
 #
-# Before running: bump versionCode/versionName in app/build.gradle.kts, add a
+# The Windows installer (MSI) is built by GitHub Actions (.github/workflows/windows.yml) when the
+# release is published, and attached to it a few minutes later.
+#
+# Before running: bump cscrammer.versionCode/versionName in gradle.properties, add a
 # "## [<version>]" section to CHANGELOG.md, merge to master, and check out master.
 set -euo pipefail
 
@@ -27,8 +30,8 @@ if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
 fi
 
 # Version and changelog must match.
-app_version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-[[ "$app_version" == "$version" ]] || fail "versionName in app/build.gradle.kts is $app_version, not $version"
+app_version=$(sed -n 's/^cscrammer.versionName=//p' gradle.properties)
+[[ "$app_version" == "$version" ]] || fail "cscrammer.versionName in gradle.properties is $app_version, not $version"
 grep -q "^## \[$version\]" CHANGELOG.md || fail "CHANGELOG.md has no '## [$version]' section"
 [[ -f keystore.properties ]] || fail "keystore.properties is missing, so the APK can't be signed"
 
@@ -66,9 +69,10 @@ cat >> "$notes" <<NOTES
 
 ### Install
 
-Download \`CSCrammer-v$version.apk\` below and open it on your phone. It installs over earlier versions and keeps your progress.
+- **Android:** download \`CSCrammer-v$version.apk\` below and open it on your phone. It installs over earlier versions and keeps your progress.
+- **Windows:** download \`CSCrammer-v$version.msi\` (added a few minutes after the release is published). It installs for your user only, without admin rights. Windows SmartScreen may warn that the publisher is unknown, because the installer isn't code-signed: choose **More info → Run anyway**.
 
-SHA-256: \`$sha\`
+APK SHA-256: \`$sha\`
 NOTES
 
 echo

@@ -81,3 +81,9 @@ tasks.register("test") {
     description = "Runs the shared unit tests (desktop JVM)."
     dependsOn("desktopTest")
 }
+
+// `-PtestJava=<path to bin/java>` runs the desktop tests on another runtime, e.g. the trimmed one
+// that ships in the installer (desktopApp/build/compose/binaries/main/app/CSCrammer/lib/runtime).
+providers.gradleProperty("testJava").orNull?.let { java ->
+    tasks.withType<Test>().configureEach { executable = java }
+}

@@ -21,8 +21,9 @@ android {
         applicationId = "com.JamesLunaa.cscrammer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        // Set in gradle.properties, shared with the desktop installer.
+        versionCode = providers.gradleProperty("cscrammer.versionCode").get().toInt()
+        versionName = providers.gradleProperty("cscrammer.versionName").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
