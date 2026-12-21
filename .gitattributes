@@ -1,0 +1,7 @@
+# Bundled data must be byte-identical on every OS: without this, Windows checkouts (and so the
+# MSI built on the Windows runner) get questions.csv with CRLF line endings.
+*.csv -text
+
+# Run by Unix shells, so they keep LF even on Windows checkouts.
+*.sh text eol=lf
+gradlew text eol=lf
