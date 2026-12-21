@@ -74,7 +74,7 @@ It stops early if the tree isn't clean, `master` isn't in sync with GitHub, the 
 
 ## Tech stack
 
-Kotlin, Jetpack Compose with Material 3, Navigation Compose, Room, DataStore, and Coroutines/Flow. The questions are bundled in `app/src/main/assets/questions.csv` and loaded into Room the first time the app starts.
+Kotlin Multiplatform with Compose Multiplatform (Material 3), Navigation Compose, Room, DataStore, and Coroutines/Flow. App code lives in the `shared` module; `app` is the Android shell. The questions are bundled in `shared/src/commonMain/composeResources/files/questions.csv` and loaded into Room the first time the app starts.
 
 ## License
 
@@ -84,8 +84,8 @@ The source code is licensed under the [GNU General Public License v3.0](LICENSE)
 
 **Exceptions:**
 
-- **Question bank** (`app/src/main/assets/questions.csv`): included for review purposes only. It is not covered by the GPL, and no other license is granted for it.
-- **Archivo font:** © The Archivo Project Authors, licensed under the [SIL Open Font License 1.1](app/src/main/assets/OFL-Archivo.txt).
+- **Question bank** (`shared/src/commonMain/composeResources/files/questions.csv`): included for review purposes only. It is not covered by the GPL, and no other license is granted for it.
+- **Archivo font:** © The Archivo Project Authors, licensed under the [SIL Open Font License 1.1](shared/src/commonMain/composeResources/files/OFL-Archivo.txt).
 
 ## Disclaimer
 

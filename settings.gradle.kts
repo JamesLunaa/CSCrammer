@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "CSCrammer"
 include(":app")
+include(":shared")
