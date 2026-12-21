@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.civora.domain.model.Question
+import com.example.civora.platform.VerticalScrollbar
 import com.example.civora.ui.quiz.QuizSource
 import com.example.civora.ui.theme.subjectColor
 
@@ -110,15 +113,18 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onDrill: (QuizS
                     modifier = Modifier.padding(24.dp),
                 )
             } else {
+                val listState = rememberLazyListState()
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
+                    state = listState,
                 ) {
                     items(list, key = { it.id }) { q ->
                         QuestionRow(q, onRemove = if (showBookmarks) ({ viewModel.removeBookmark(q.id) }) else null)
                     }
                 }
+                VerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
     }

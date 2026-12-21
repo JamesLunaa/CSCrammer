@@ -1,8 +1,14 @@
 package com.example.civora.print
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -16,10 +22,26 @@ import java.io.File
 @Composable
 actual fun rememberPrintActions(): PrintActions {
     val scope = rememberCoroutineScope()
-    return remember(scope) { DesktopPrintActions(scope) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    val actions = remember(scope) { DesktopPrintActions(scope) { notice = it } }
+    // The outcome, since the native dialogs give no feedback of their own once they close.
+    notice?.let { n ->
+        AlertDialog(
+            onDismissRequest = { notice = null },
+            confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } },
+            title = { Text(n.title) },
+            text = { Text(n.text) },
+        )
+    }
+    return actions
 }
 
-private class DesktopPrintActions(private val scope: CoroutineScope) : PrintActions {
+private class Notice(val title: String, val text: String)
+
+private class DesktopPrintActions(
+    private val scope: CoroutineScope,
+    private val notify: (Notice) -> Unit,
+) : PrintActions {
 
     override fun print(doc: PrintDoc) {
         scope.launch {
@@ -33,8 +55,8 @@ private class DesktopPrintActions(private val scope: CoroutineScope) : PrintActi
                         // The native print dialog; the user picks the printer and paper there.
                         if (job.printDialog()) job.print()
                     }
-                }.onFailure { System.err.println("Print failed: $it") } // TODO(W3): show in the UI
-            }
+                }
+            }.onFailure { notify(Notice("Couldn't print", it.message ?: it.toString())) }
         }
     }
 
@@ -43,10 +65,9 @@ private class DesktopPrintActions(private val scope: CoroutineScope) : PrintActi
             val target = chooseFile(doc.fileName) ?: return@launch
             val fonts = loadPdfFontBytes()
             withContext(Dispatchers.IO) {
-                runCatching {
-                    buildPdfBoxDocument(doc, fonts, PaperSize.Letter).use { it.save(target) }
-                }.onFailure { System.err.println("Saving PDF failed: $it") } // TODO(W3): show in the UI
-            }
+                runCatching { buildPdfBoxDocument(doc, fonts, PaperSize.Letter).use { it.save(target) } }
+            }.onSuccess { notify(Notice("PDF saved", target.path)) }
+                .onFailure { notify(Notice("Couldn't save the PDF", it.message ?: it.toString())) }
         }
     }
 

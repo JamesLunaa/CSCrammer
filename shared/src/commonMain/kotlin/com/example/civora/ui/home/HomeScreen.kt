@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.civora.data.db.Accuracy
 import com.example.civora.domain.Scoring
+import com.example.civora.ui.components.ScrollColumn
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.TotalNumber
 
@@ -43,7 +44,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
 ) {
     val extras = CivoraTheme.colors
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    ScrollColumn(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxWidth()

@@ -1,6 +1,5 @@
 package com.example.civora.ui.custom
 
-import com.example.civora.platform.PlatformBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,9 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,13 +54,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import com.example.civora.domain.DraftField
 import com.example.civora.domain.model.Difficulty
 import com.example.civora.domain.model.Subject
 import com.example.civora.domain.model.choiceLetter
 import com.example.civora.domain.validate
+import com.example.civora.platform.PlatformBackHandler
+import com.example.civora.ui.components.ScrollColumn
 import com.example.civora.ui.theme.subjectColor
+import kotlinx.coroutines.launch
 
 private val Sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
@@ -143,13 +144,13 @@ fun QuestionEditorScreen(viewModel: QuestionEditorViewModel, onClose: () -> Unit
         },
     ) { padding ->
         if (state.loading) return@Scaffold
-        Column(
+        ScrollColumn(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .onGloballyPositioned { viewport = it }
-                .verticalScroll(scroll)
-                .padding(16.dp),
+                .onGloballyPositioned { viewport = it },
+            state = scroll,
+            contentModifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Section("Subject") {

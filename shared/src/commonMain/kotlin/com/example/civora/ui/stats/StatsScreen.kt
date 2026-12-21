@@ -43,6 +43,7 @@ import com.example.civora.data.db.TopicAccuracy
 import com.example.civora.domain.Scoring
 import com.example.civora.domain.isMockMode
 import com.example.civora.domain.model.Subject
+import com.example.civora.ui.components.ScrollColumn
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.HeroNumber
 import com.example.civora.ui.theme.TotalNumber
@@ -56,7 +57,7 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit, onOpenSession: (L
     val extras = CivoraTheme.colors
     val answered = state.overall.answered
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    ScrollColumn(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxWidth()

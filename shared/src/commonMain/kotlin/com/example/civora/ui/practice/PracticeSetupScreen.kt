@@ -3,10 +3,10 @@ package com.example.civora.ui.practice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.civora.domain.model.Difficulty
 import com.example.civora.domain.model.Subject
+import com.example.civora.ui.components.ScrollColumn
 import com.example.civora.ui.quiz.QuizSource
 import com.example.civora.ui.theme.TotalNumber
 import com.example.civora.ui.theme.subjectColor
@@ -92,8 +93,9 @@ fun PracticeSetupScreen(viewModel: PracticeSetupViewModel, onBack: () -> Unit, o
             }
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+        ScrollColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentModifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Section("Subject") {
