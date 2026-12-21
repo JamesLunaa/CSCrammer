@@ -27,12 +27,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,20 +38,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.civora.domain.ResultItem
 import com.example.civora.domain.Scoring
 import com.example.civora.domain.SubjectScore
+import com.example.civora.domain.formatDuration
 import com.example.civora.domain.isMockMode
+import com.example.civora.domain.modeLabel
 import com.example.civora.domain.model.choiceLetter
 import com.example.civora.domain.subjectBreakdown
+import com.example.civora.print.rememberPrintActions
+import com.example.civora.print.sessionPrintDoc
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.HeroNumber
 import com.example.civora.ui.theme.TotalNumber
 import com.example.civora.ui.theme.subjectColor
-import java.util.concurrent.TimeUnit
 
 @Composable
 fun ResultsScreen(viewModel: ResultsViewModel, onDone: () -> Unit) {
@@ -61,6 +65,7 @@ fun ResultsScreen(viewModel: ResultsViewModel, onDone: () -> Unit) {
     val session = state.session
     var wrongOnly by rememberSaveable { mutableStateOf(false) }
     var expandedId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val printActions = rememberPrintActions()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -89,6 +94,24 @@ fun ResultsScreen(viewModel: ResultsViewModel, onDone: () -> Unit) {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item { ScoreBand(session.mode, session.correct, session.total, session.durationMs) }
                     item { Breakdown(subjectBreakdown(state.items)) }
+                    item {
+                        val doc = { sessionPrintDoc(session, state.items) }
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = { printActions.print(doc()) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                            ) { Text("Print session", style = MaterialTheme.typography.labelLarge) }
+                            OutlinedButton(
+                                onClick = { printActions.savePdf(doc()) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                            ) { Text("Save as PDF", style = MaterialTheme.typography.labelLarge) }
+                        }
+                    }
                     item {
                         // FlowRow so the chip drops below the heading at large font scales.
                         FlowRow(
@@ -129,16 +152,6 @@ fun ResultsScreen(viewModel: ResultsViewModel, onDone: () -> Unit) {
     }
 }
 
-private fun modeLabel(mode: String): String = when {
-    mode == "quick" -> "Quick review"
-    mode == "practice" -> "Practice"
-    mode == "mistakes" -> "Mistakes drill"
-    mode == "bookmarks" -> "Bookmarks drill"
-    mode == "custom" -> "My questions drill"
-    isMockMode(mode) -> if (mode.endsWith("mini")) "Mini mock exam" else "Full mock exam"
-    else -> "Session"
-}
-
 @Composable
 private fun ScoreBand(mode: String, correct: Int, total: Int, durationMs: Long) {
     val extras = CivoraTheme.colors
@@ -171,13 +184,6 @@ private fun ScoreBand(mode: String, correct: Int, total: Int, durationMs: Long) 
         }
         Text(formatDuration(durationMs), style = TotalNumber.copy(fontSize = 18.sp), color = extras.fieldLilac)
     }
-}
-
-private fun formatDuration(ms: Long): String {
-    val h = TimeUnit.MILLISECONDS.toHours(ms)
-    val m = TimeUnit.MILLISECONDS.toMinutes(ms) % 60
-    val s = TimeUnit.MILLISECONDS.toSeconds(ms) % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
 @Composable

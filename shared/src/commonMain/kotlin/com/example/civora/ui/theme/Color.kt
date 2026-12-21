@@ -61,3 +61,15 @@ enum class Category(val dark: Color, val day: Color) {
     Pink(Color(0xFFF2709A), Color(0xFFBF3F69)),
     Tan(Color(0xFFC9A27A), Color(0xFF8A6843)),
 }
+
+// Paper (print / PDF export): always light, whatever the app theme.
+val PaperWhite = Color(0xFFFFFFFF)
+val PaperInk = DayInk
+val PaperMutedInk = DayMutedInk
+val PaperBrand = DayLamp
+val PaperRule = Color(0xFFD8D2DE)
+val PaperChoiceFill = Color(0xFFFAF8F6)
+val PaperIncome = DayIncome
+val PaperIncomeTint = Color(0xFFE3F2E8)
+val PaperExpense = DayExpense
+val PaperExpenseTint = Color(0xFFFBE5E2)

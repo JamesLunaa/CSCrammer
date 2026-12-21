@@ -23,9 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,21 +36,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.civora.domain.model.Question
 import com.example.civora.domain.model.choiceLetter
+import com.example.civora.print.questionPrintDoc
+import com.example.civora.print.rememberPrintActions
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.TotalNumber
 import com.example.civora.ui.theme.subjectColor
@@ -56,6 +64,7 @@ import com.example.civora.ui.theme.subjectColor
 fun QuizScreen(viewModel: QuizViewModel, onExit: () -> Unit, onFinished: (Long) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val question = state.current
+    val printActions = rememberPrintActions()
 
     state.finishedSessionId?.let { id -> LaunchedEffect(id) { onFinished(id) } }
 
@@ -64,6 +73,9 @@ fun QuizScreen(viewModel: QuizViewModel, onExit: () -> Unit, onFinished: (Long) 
         contentWindowInsets = WindowInsets(0),
         topBar = {
             if (question != null && !state.finished) {
+                val doc = {
+                    questionPrintDoc(question, state.index + 1, state.selected, state.revealed, System.currentTimeMillis())
+                }
                 QuizTopBar(
                     question = question,
                     position = state.index + 1,
@@ -71,6 +83,8 @@ fun QuizScreen(viewModel: QuizViewModel, onExit: () -> Unit, onFinished: (Long) 
                     bookmarked = question.id in state.bookmarks,
                     onExit = onExit,
                     onBookmark = viewModel::toggleBookmark,
+                    onPrint = { printActions.print(doc()) },
+                    onSavePdf = { printActions.savePdf(doc()) },
                 )
             }
         },
@@ -127,8 +141,11 @@ private fun QuizTopBar(
     bookmarked: Boolean,
     onExit: () -> Unit,
     onBookmark: () -> Unit,
+    onPrint: () -> Unit,
+    onSavePdf: () -> Unit,
 ) {
     val subjectTint = subjectColor(question.subject)
+    var menuOpen by remember { mutableStateOf(false) }
     Column(Modifier.statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -149,6 +166,21 @@ private fun QuizTopBar(
                     contentDescription = if (bookmarked) "Remove bookmark" else "Bookmark question",
                     tint = if (bookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 )
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "More options")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Print question") },
+                        onClick = { menuOpen = false; onPrint() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Save as PDF") },
+                        onClick = { menuOpen = false; onSavePdf() },
+                    )
+                }
             }
         }
         LinearProgressIndicator(

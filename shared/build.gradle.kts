@@ -49,6 +49,7 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.androidx.sqlite.bundled)
                 implementation(libs.kotlinx.coroutines.swing)
+                implementation(libs.pdfbox)
             }
         }
         val desktopTest by getting {
