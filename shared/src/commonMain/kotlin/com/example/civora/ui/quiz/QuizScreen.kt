@@ -54,8 +54,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.civora.domain.model.Question
 import com.example.civora.domain.model.choiceLetter
+import com.example.civora.platform.KeyShortcuts
 import com.example.civora.print.questionPrintDoc
 import com.example.civora.print.rememberPrintActions
+import com.example.civora.ui.choiceIndex
+import com.example.civora.ui.components.ScrollColumn
+import com.example.civora.ui.isConfirm
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.TotalNumber
 import com.example.civora.ui.theme.subjectColor
@@ -67,6 +71,23 @@ fun QuizScreen(viewModel: QuizViewModel, onExit: () -> Unit, onFinished: (Long) 
     val printActions = rememberPrintActions()
 
     state.finishedSessionId?.let { id -> LaunchedEffect(id) { onFinished(id) } }
+
+    // Keyboard (desktop): 1–4 / A–D pick, Enter checks, then moves on.
+    KeyShortcuts { event ->
+        if (question == null || state.finished) return@KeyShortcuts false
+        val choice = event.choiceIndex()
+        when {
+            choice != null && choice < question.choices.size -> {
+                viewModel.select(choice)
+                true
+            }
+            event.isConfirm -> {
+                if (state.revealed) viewModel.next() else if (state.selected != null) viewModel.check()
+                true
+            }
+            else -> false
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -203,8 +224,10 @@ private fun QuestionBody(
     onSelect: (Int) -> Unit,
 ) {
     val scroll = rememberScrollState()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 16.dp),
+    ScrollColumn(
+        Modifier.fillMaxSize(),
+        state = scroll,
+        contentModifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

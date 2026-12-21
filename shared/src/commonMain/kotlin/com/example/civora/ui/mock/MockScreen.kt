@@ -1,6 +1,5 @@
 package com.example.civora.ui.mock
 
-import com.example.civora.platform.PlatformBackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -52,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +64,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.civora.domain.model.Question
 import com.example.civora.domain.model.choiceLetter
+import com.example.civora.platform.KeyShortcuts
+import com.example.civora.platform.PlatformBackHandler
+import com.example.civora.platform.VerticalScrollbar
+import com.example.civora.ui.choiceIndex
+import com.example.civora.ui.components.ScrollColumn
+import com.example.civora.ui.isConfirm
+import com.example.civora.ui.isPlainKeyDown
 import com.example.civora.ui.theme.Category
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.TotalNumber
@@ -79,6 +89,22 @@ fun MockScreen(viewModel: MockViewModel, onExit: () -> Unit, onFinished: (Long) 
 
     state.finishedSessionId?.let { id -> LaunchedEffect(id) { onFinished(id) } }
     PlatformBackHandler(enabled = question != null && state.finishedSessionId == null) { confirmLeave = true }
+
+    // Keyboard (desktop): 1–4 / A–D answer (again to clear), Enter or → next (submit on the last),
+    // ← previous, F flag.
+    KeyShortcuts { event ->
+        if (question == null || state.submitting || showGrid || confirmSubmit || confirmLeave) return@KeyShortcuts false
+        val choice = event.choiceIndex()
+        when {
+            choice != null && choice < question.choices.size -> viewModel.select(choice)
+            event.isConfirm || (event.isPlainKeyDown && event.key == Key.DirectionRight) ->
+                if (state.isLast) confirmSubmit = true else viewModel.next()
+            event.isPlainKeyDown && event.key == Key.DirectionLeft -> viewModel.previous()
+            event.isPlainKeyDown && event.key == Key.F -> viewModel.toggleFlag()
+            else -> return@KeyShortcuts false
+        }
+        true
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -241,8 +267,9 @@ private fun MockQuestion(
     onClear: () -> Unit,
     onFlag: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    ScrollColumn(
+        Modifier.fillMaxSize(),
+        contentModifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -291,48 +318,53 @@ private fun Navigator(state: MockUiState, onPick: (Int) -> Unit, onSubmit: () ->
             "${state.answers.size} answered · ${state.unanswered} left · ${state.flagged.size} flagged",
             style = MaterialTheme.typography.titleMedium,
         )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(52.dp),
-            modifier = Modifier.weight(1f, fill = false).height(320.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            itemsIndexed(state.questions) { i, q ->
-                val answered = i in state.answers
-                val flagged = i in state.flagged
-                val current = i == state.index
-                val scheme = MaterialTheme.colorScheme
-                val shape = RoundedCornerShape(10.dp)
-                val description = buildString {
-                    append("Question ${i + 1}, ${q.subject.shortLabel}, ")
-                    append(if (answered) "answered" else "unanswered")
-                    if (flagged) append(", flagged")
-                    if (current) append(", current")
-                }
-                Box(
-                    Modifier
-                        .aspectRatio(1f)
-                        .background(if (answered) scheme.primaryContainer else scheme.surfaceContainerHigh, shape)
-                        .border(
-                            BorderStroke(if (current) 2.dp else 1.dp, if (current) scheme.primary else scheme.outlineVariant),
-                            shape,
-                        )
-                        .clickable(onClickLabel = "Go to question") { onPick(i) }
-                        .semantics { contentDescription = description },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("${i + 1}", style = TotalNumber.copy(fontSize = 18.sp), textAlign = TextAlign.Center)
-                    if (flagged) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(4.dp)
-                                .size(8.dp)
-                                .background(flagTint, CircleShape),
-                        )
+        val gridState = rememberLazyGridState()
+        Box(Modifier.weight(1f, fill = false).height(320.dp)) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(52.dp),
+                modifier = Modifier.fillMaxSize().padding(end = 12.dp),
+                state = gridState,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                itemsIndexed(state.questions) { i, q ->
+                    val answered = i in state.answers
+                    val flagged = i in state.flagged
+                    val current = i == state.index
+                    val scheme = MaterialTheme.colorScheme
+                    val shape = RoundedCornerShape(10.dp)
+                    val description = buildString {
+                        append("Question ${i + 1}, ${q.subject.shortLabel}, ")
+                        append(if (answered) "answered" else "unanswered")
+                        if (flagged) append(", flagged")
+                        if (current) append(", current")
+                    }
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .background(if (answered) scheme.primaryContainer else scheme.surfaceContainerHigh, shape)
+                            .border(
+                                BorderStroke(if (current) 2.dp else 1.dp, if (current) scheme.primary else scheme.outlineVariant),
+                                shape,
+                            )
+                            .clickable(onClickLabel = "Go to question") { onPick(i) }
+                            .semantics { contentDescription = description },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("${i + 1}", style = TotalNumber.copy(fontSize = 18.sp), textAlign = TextAlign.Center)
+                        if (flagged) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .size(8.dp)
+                                    .background(flagTint, CircleShape),
+                            )
+                        }
                     }
                 }
             }
+            VerticalScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
         Button(
             onClick = onSubmit,

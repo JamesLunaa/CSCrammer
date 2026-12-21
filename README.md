@@ -42,6 +42,7 @@ Everything stays on your phone. The app asks for no permissions and never connec
 
 ```sh
 ./gradlew assembleDebug        # debug APK
+./gradlew :desktopApp:run      # desktop version (Windows, Linux, macOS)
 ./gradlew test                 # unit tests
 ./gradlew connectedAndroidTest # instrumented tests (needs a device or emulator)
 ./gradlew lint

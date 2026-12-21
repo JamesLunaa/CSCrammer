@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.civora.ui.components.ScrollColumn
 import com.example.civora.ui.theme.CivoraTheme
 import com.example.civora.ui.theme.ThemeMode
 
@@ -53,8 +54,9 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
             Text("Settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         }
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+        ScrollColumn(
+            Modifier.fillMaxSize(),
+            contentModifier = Modifier.navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -52,6 +54,7 @@ import com.example.civora.domain.isMockMode
 import com.example.civora.domain.modeLabel
 import com.example.civora.domain.model.choiceLetter
 import com.example.civora.domain.subjectBreakdown
+import com.example.civora.platform.VerticalScrollbar
 import com.example.civora.print.rememberPrintActions
 import com.example.civora.print.sessionPrintDoc
 import com.example.civora.ui.theme.CivoraTheme
@@ -91,7 +94,8 @@ fun ResultsScreen(viewModel: ResultsViewModel, onDone: () -> Unit) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
                 val shown = if (wrongOnly) state.items.filterNot { it.isCorrect } else state.items
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val listState = rememberLazyListState()
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), state = listState) {
                     item { ScoreBand(session.mode, session.correct, session.total, session.durationMs) }
                     item { Breakdown(subjectBreakdown(state.items)) }
                     item {
@@ -147,6 +151,7 @@ fun ResultsScreen(viewModel: ResultsViewModel, onDone: () -> Unit) {
                     }
                     item { Box(Modifier.height(8.dp)) }
                 }
+                VerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
     }
